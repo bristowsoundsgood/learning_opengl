@@ -19,6 +19,9 @@ FetchContent_MakeAvailable(${GLFW_LIBRARY_NAME})
 set(SOURCE_FILES
         main.cpp
         ${GLAD_ROOT}/src/glad.c
+        ShaderProgram.cpp
+        ShaderProgram.h
+        stb_image.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})

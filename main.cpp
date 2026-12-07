@@ -8,12 +8,17 @@
 #include <string>
 #include <math.h>
 
+#include "ShaderProgram.h"
+#include "Resources/stb_image.h"
+
 int WINDOW_WIDTH = 800;
 int WINDOW_HEIGHT = 600;
+float TEXTURE_MIX_SCALE = 0.2f;
+
 
 std::string loadShaderSource(const char* filename);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void processInput(GLFWwindow* window);
+void processInput(GLFWwindow* window, ShaderProgram shaderProgram);
 
 int main()
 {
@@ -36,7 +41,7 @@ int main()
     glfwMakeContextCurrent(window);
 
     // Initialise GLAD. Pass the function that loads the address of OpenGL function pointers.
-    if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress))
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
         std::cerr << "Failed to initialise GLAD." << std::endl;
         return -1;
@@ -46,58 +51,24 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     // ==== shaders ====
-    unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    std::string vertexShaderSrc = loadShaderSource("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/vertex_core.glsl");
-    const GLchar* vertShader = vertexShaderSrc.c_str();
-    glShaderSource(vertexShader, 1, &vertShader, NULL);
-    glCompileShader(vertexShader);
+    ShaderProgram shaderProgram("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/vertex_core.glsl",
+                                "C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/fragment_core.glsl");
 
-    int success;
-    char infoLog[512];
-    glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-        glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
-        std::cerr << "Vertex shader compilation failed." << '\n' << infoLog << std::endl;
-        return -1;
-    }
+    // ==== defining triangle attributes ====
 
-    unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    std::string fragmentShaderSrc = loadShaderSource("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/fragment_core.glsl");
-    const GLchar* fragShader = fragmentShaderSrc.c_str();
-    glShaderSource(fragmentShader, 1, &fragShader, NULL);
-    glCompileShader(fragmentShader);
+    // centre = 0.5, 0.5
 
-    glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-        glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
-        std::cerr << "Fragment shader compilation failed." << '\n' << infoLog << std::endl;
-        return -1;
-    }
 
-    // Create shader programs
-    unsigned int shaderProgram = glCreateProgram();
-
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
-
-    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-    if (!success)
-    {
-        glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
-    }
-
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-
-    // ==== defining triangle coords ====
-    constexpr float triangle[] = {
-        // positions        // colours
-        -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-        0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f
+    constexpr float rectangle[] = {
+        // position         // colour          // texture coord
+        -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, // bottom-left
+        -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, // top-left
+        0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, // bottom-right
+        0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f // top-right
+    };
+    constexpr unsigned int indices[] = {
+        0, 1, 2,
+        1, 2, 3
     };
 
     // ==== loading triangle data into OpenGL ===
@@ -107,32 +78,99 @@ int main()
 
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof (triangle), triangle, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof (rectangle), rectangle, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof (float), (void*) 0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof (float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(2);
+
+    unsigned int EBO;
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof (indices), indices, GL_STATIC_DRAW);
+
+    // ==== textures ====
+    unsigned int textures[2];
+    glGenTextures(2, textures);
+
+    // Texture A wrapping and filtering options
+    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    // Load and generate texture A
+    int width;
+    int height;
+    int nChannels;
+
+    unsigned char* data = stbi_load("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Textures/container.jpg",
+                                    &width, &height, &nChannels, 0);
+    if (data)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        std::cerr << "Failed to load container texture." << std::endl;
+    }
+
+    stbi_image_free(data);
+
+    // Texture B wrapping and filtering options
+    glBindTexture(GL_TEXTURE_2D, textures[1]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    stbi_set_flip_vertically_on_load(true);
+    data = stbi_load("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Textures/awesomeface.png", &width, &height,
+                     &nChannels, 0);
+    if (data)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        std::cerr << "Failed to load sunset texture." << std::endl;
+    }
+
+    stbi_image_free(data);
+
+    // Set the correct index for each texture uniform
+    shaderProgram.use();
+    glUniform1i(glGetUniformLocation(shaderProgram.ID, "containerTexture"), 0);
+    glUniform1i(glGetUniformLocation(shaderProgram.ID, "faceTexture"), 1);
 
     // Rendering loop.
     // This is where all rendering commands are executed (i.e., calculating pixel colours)
     while (!glfwWindowShouldClose(window))
     {
-        processInput(window);
+        processInput(window, shaderProgram);
 
         // Set background colour
         glClearColor(0.97f, 0.79f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Set uniform value before drawing occurs
-        float currentTime = static_cast<float>(glfwGetTime());
-        float redValue = (sin(currentTime) / 2.0f) + 0.5f;
-        int colourUniformLocation = glGetUniformLocation(shaderProgram, "customColour");
-        glUseProgram(shaderProgram);
-        glUniform4f(colourUniformLocation, redValue, 0.0f, 0.0f, 1.0f);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, textures[0]);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, textures[1]);
+
+        shaderProgram.use();
+        glUniform1f(glGetUniformLocation(shaderProgram.ID, "scale"), TEXTURE_MIX_SCALE);
 
         glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -141,7 +179,7 @@ int main()
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
 
-    glDeleteProgram(shaderProgram);
+    glDeleteProgram(shaderProgram.ID);
 
     glfwTerminate();
     return 0;
@@ -177,11 +215,34 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-void processInput(GLFWwindow* window)
+void processInput(GLFWwindow* window, ShaderProgram shaderProgram)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     {
         glfwSetWindowShouldClose(window, true);
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+    {
+        std::cout << "Up pressed" << std::endl;
+        TEXTURE_MIX_SCALE += 0.0001f;
+
+        if (TEXTURE_MIX_SCALE >= 1.0f)
+        {
+            TEXTURE_MIX_SCALE = 1.0f;
+        }
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+    {
+        std::cout << "Down pressed" << std::endl;
+
+        TEXTURE_MIX_SCALE -= 0.0001f;
+
+        if (TEXTURE_MIX_SCALE < 0.0f)
+        {
+            TEXTURE_MIX_SCALE = 0.0f;
+        }
     }
 }
 
