@@ -18,7 +18,7 @@ float TEXTURE_MIX_SCALE = 0.2f;
 
 std::string loadShaderSource(const char* filename);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void processInput(GLFWwindow* window, ShaderProgram shaderProgram);
+void processInput(GLFWwindow* window);
 
 int main()
 {
@@ -154,7 +154,7 @@ int main()
     // This is where all rendering commands are executed (i.e., calculating pixel colours)
     while (!glfwWindowShouldClose(window))
     {
-        processInput(window, shaderProgram);
+        processInput(window);
 
         // Set background colour
         glClearColor(0.97f, 0.79f, 1.0f, 1.0f);
@@ -215,7 +215,7 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-void processInput(GLFWwindow* window, ShaderProgram shaderProgram)
+void processInput(GLFWwindow* window)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     {
