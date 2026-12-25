@@ -6,8 +6,15 @@ layout (location = 2) in vec2 _textureCoordinate;
 out vec3 colour;
 out vec2 textureCoordinate;
 
+uniform mat4 transform;
+
 void main() {
-    gl_Position = vec4(_position, 1.0f);
+
+    gl_Position = transform * vec4(_position, 1.0f);
     colour = _colour;
     textureCoordinate = _textureCoordinate;
+
 }
+
+
+

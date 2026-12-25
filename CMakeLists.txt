@@ -1,21 +1,15 @@
 cmake_minimum_required(VERSION 4.0.2)
-
 set(CMAKE_CXX_STANDARD 20)
+
 set(PROJECT_NAME learning_opengl)
-set(GLFW_LIBRARY_NAME glfw)
-
-set(GLAD_ROOT "C:/Users/Joe/Desktop/Graphics/Installs/glad")
-
 project(${PROJECT_NAME})
 
-include(FetchContent)
-FetchContent_Declare(
-        ${GLFW_LIBRARY_NAME}
-        SOURCE_DIR "C:/Users/Joe/Desktop/Graphics/Installs/glfw-3.5.1"
-)
+# Library directories
+set(GLAD_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/Resources/glad")
+set(GLFW_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/Resources/glfw")
+set(GLM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/Resources/glm")
 
-FetchContent_MakeAvailable(${GLFW_LIBRARY_NAME})
-
+# Set source files for compilation
 set(SOURCE_FILES
         main.cpp
         ${GLAD_ROOT}/src/glad.c
@@ -26,6 +20,10 @@ set(SOURCE_FILES
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})
 
-# Do not need to FetchContent for GLAD, because the files are already generated / no CMakeLists.txt exists in the include.
+# Add libraries to the target executable
 target_include_directories(${PROJECT_NAME} PRIVATE ${GLAD_ROOT}/include)
-target_link_libraries(${PROJECT_NAME} ${GLFW_LIBRARY_NAME})
+add_subdirectory(${GLFW_ROOT})
+add_subdirectory(${GLM_ROOT})
+target_link_libraries(${PROJECT_NAME} PRIVATE glfw)
+target_link_libraries(${PROJECT_NAME} PRIVATE glm)
+

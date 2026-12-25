@@ -6,15 +6,17 @@
 #include <sstream>
 #include <streambuf>
 #include <string>
-#include <math.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include "ShaderProgram.h"
 #include "Resources/stb_image.h"
 
-int WINDOW_WIDTH = 800;
-int WINDOW_HEIGHT = 600;
+constexpr int WINDOW_WIDTH = 800;
+constexpr int WINDOW_HEIGHT = 600;
 float TEXTURE_MIX_SCALE = 0.2f;
-
 
 std::string loadShaderSource(const char* filename);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
@@ -28,8 +30,13 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
+#ifdef __APPLE__
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+#endif
+
     // Create a GLFW window.
     GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Learn OpenGL", NULL, NULL);
+
     if (window == nullptr)
     {
         std::cerr << "Failed to create GLFW window." << std::endl;
@@ -47,17 +54,14 @@ int main()
         return -1;
     }
 
-    glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+    int frameBufferWidth, frameBufferHeight;
+    glfwGetFramebufferSize(window, &frameBufferWidth, &frameBufferHeight);
+    glViewport(0, 0, frameBufferWidth, frameBufferHeight);
+
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     // ==== shaders ====
-    ShaderProgram shaderProgram("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/vertex_core.glsl",
-                                "C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Shaders/fragment_core.glsl");
-
-    // ==== defining triangle attributes ====
-
-    // centre = 0.5, 0.5
-
+    ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
 
     constexpr float rectangle[] = {
         // position         // colour          // texture coord
@@ -109,7 +113,7 @@ int main()
     int height;
     int nChannels;
 
-    unsigned char* data = stbi_load("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Textures/container.jpg",
+    unsigned char* data = stbi_load("Textures/container.jpg",
                                     &width, &height, &nChannels, 0);
     if (data)
     {
@@ -131,7 +135,7 @@ int main()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     stbi_set_flip_vertically_on_load(true);
-    data = stbi_load("C:/Users/Joe/Desktop/Graphics/Projects/learning_opengl/Textures/awesomeface.png", &width, &height,
+    data = stbi_load("Textures/awesomeface.png", &width, &height,
                      &nChannels, 0);
     if (data)
     {
@@ -170,6 +174,21 @@ int main()
 
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+
+        // ==== 2 shapes are drawn using the same vertices. However, each drawElements call is preceded with different transformation matrices
+        unsigned int transformLocation = glGetUniformLocation(shaderProgram.ID, "transform");
+        glm::mat4 transform = glm::mat4(1.0f);
+        transform = glm::translate(transform, glm::vec3(0.5f, 0.5f, 0.0f));
+        const float angle = static_cast<float>(glfwGetTime());
+        transform = glm::rotate(transform, angle, glm::vec3(0.0f, 0.0f, 1.0f));
+        glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        transform = glm::mat4(1.0f);
+        transform = glm::translate(transform, glm::vec3(-0.5f, 0.5f, 0.0f));
+        const float scaleFactor = abs(glm::sin((float)glfwGetTime()));
+        transform = glm::scale(transform, glm::vec3(scaleFactor, scaleFactor, 1.0f));
+        glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         glfwSwapBuffers(window);
