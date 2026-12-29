@@ -63,17 +63,80 @@ int main()
     // ==== shaders ====
     ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
 
-    constexpr float rectangle[] = {
-        // position         // colour          // texture coord
-        -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, // top-left
-        0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, // bottom-right
-        0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f // top-right
+    constexpr float cubeVertices[] = {
+        // === front square ===
+        -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
+        -0.5f, 0.5f, 0.5f, 0.0f, 1.0f,   // top-left
+        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
+        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+
+        // === back square ===
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
+        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
+        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
+        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
+
+        // === left square ===
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
+        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
+        -0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
+        -0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+
+        // === right square ===
+        0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
+        0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
+        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
+        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+
+        // === top square ===
+        -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
+        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
+        0.5f, 0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
+        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
+
+        // === bottom square ===
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
+        -0.5f, -0.5f, 0.5f, 0.0f, 1.0f,   // top-left
+        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
+        0.5f, -0.5f, 0.5f, 1.0f, 1.0f,      // top-right
     };
+
     constexpr unsigned int indices[] = {
+        // === front square ===
         0, 1, 2,
-        1, 2, 3
+        1, 2, 3,
+        // === back square ===
+        4, 5, 6,
+        5, 6, 7,
+        // === left square ===
+        8, 9, 10,
+        9, 10, 11,
+        // === right square ===
+        12, 13, 14,
+        13, 14, 15,
+        // === top square ===
+        16, 17, 18,
+        17, 18, 19,
+        // === bottom square ===
+       20, 21, 22,
+       21, 22, 23
     };
+
+    glm::vec3 cubePositions[] = {
+        glm::vec3( 0.0f,  0.0f,  0.0f),
+        glm::vec3( 2.0f,  5.0f, -15.0f),
+        glm::vec3(-1.5f, -2.2f, -2.5f),
+        glm::vec3(-3.8f, -2.0f, -12.3f),
+        glm::vec3( 2.4f, -0.4f, -3.5f),
+        glm::vec3(-1.7f,  3.0f, -7.5f),
+        glm::vec3( 1.3f, -2.0f, -2.5f),
+        glm::vec3( 1.5f,  2.0f, -2.5f),
+        glm::vec3( 1.5f,  0.2f, -1.5f),
+        glm::vec3(-1.3f,  1.0f, -1.5f)
+    };
+
+    // the same cubeVertices are used, but each vertex is transposed by the cubePosition
+    // loop through the cube positions and set the offset uniform?
 
     // ==== loading triangle data into OpenGL ===
     unsigned int VAO, VBO;
@@ -82,15 +145,13 @@ int main()
 
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof (rectangle), rectangle, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof (cubeVertices), cubeVertices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
 
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
-    glEnableVertexAttribArray(2);
 
     unsigned int EBO;
     glGenBuffers(1, &EBO);
@@ -154,6 +215,26 @@ int main()
     glUniform1i(glGetUniformLocation(shaderProgram.ID, "containerTexture"), 0);
     glUniform1i(glGetUniformLocation(shaderProgram.ID, "faceTexture"), 1);
 
+    // ==== Use model, view, and projection matrices to transform 3D coords > 2D framebuffer coords
+    glm::mat4 modelMatrix = glm::mat4(1.0f);
+    modelMatrix = glm::rotate(modelMatrix, glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    // Position all objects in the world a few steps away from the camera
+    glm::mat4 viewMatrix = glm::mat4(1.0f);
+    viewMatrix = glm::translate(viewMatrix, glm::vec3(0.0f, 0.0f, -3.0f));
+    // Perpsective projection (distant objects appear further)
+    glm::mat4 projectionMatrix = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+
+    unsigned int modelMatrixLoc = glGetUniformLocation(shaderProgram.ID, "modelMatrix");
+    unsigned int viewMatrixLoc = glGetUniformLocation(shaderProgram.ID, "viewMatrix");
+    unsigned int projectionMatrixLoc = glGetUniformLocation(shaderProgram.ID, "projectionMatrix");
+    glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+    glUniformMatrix4fv(viewMatrixLoc, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+    glUniformMatrix4fv(projectionMatrixLoc, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
+
+    glm::mat4 transformMatrix = glm::mat4(1.0f);
+    unsigned int transformMatrixLoc = glGetUniformLocation(shaderProgram.ID, "transformMatrix");
+    glUniformMatrix4fv(transformMatrixLoc, 1, GL_FALSE, glm::value_ptr(transformMatrix));
+
     // Rendering loop.
     // This is where all rendering commands are executed (i.e., calculating pixel colours)
     while (!glfwWindowShouldClose(window))
@@ -175,21 +256,29 @@ int main()
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 
-        // ==== 2 shapes are drawn using the same vertices. However, each drawElements call is preceded with different transformation matrices
-        unsigned int transformLocation = glGetUniformLocation(shaderProgram.ID, "transform");
-        glm::mat4 transform = glm::mat4(1.0f);
-        transform = glm::translate(transform, glm::vec3(0.5f, 0.5f, 0.0f));
-        const float angle = static_cast<float>(glfwGetTime());
-        transform = glm::rotate(transform, angle, glm::vec3(0.0f, 0.0f, 1.0f));
-        glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        for (int i = 0; i < 10; i++)
+        {
+            float angle = 20.0f * i;
 
-        transform = glm::mat4(1.0f);
-        transform = glm::translate(transform, glm::vec3(-0.5f, 0.5f, 0.0f));
-        const float scaleFactor = abs(glm::sin((float)glfwGetTime()));
-        transform = glm::scale(transform, glm::vec3(scaleFactor, scaleFactor, 1.0f));
-        glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+            glm::vec3 offsetPosition = cubePositions[i];
+            modelMatrix = glm::mat4(1.0f);
+
+            if (i % 3 == 0)
+            {
+                float degPerSec = static_cast<float>(glfwGetTime()) * 0.5f;
+                modelMatrix = glm::rotate(modelMatrix, degPerSec, glm::vec3(0.0f, 0.0f, 1.0f));
+                modelMatrix = glm::translate(modelMatrix, offsetPosition);
+            }
+
+            else
+            {
+                modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
+                modelMatrix = glm::translate(modelMatrix, offsetPosition);
+            }
+
+            glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)0);
+        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
