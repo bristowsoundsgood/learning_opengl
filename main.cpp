@@ -18,8 +18,28 @@ constexpr int WINDOW_WIDTH = 800;
 constexpr int WINDOW_HEIGHT = 600;
 float TEXTURE_MIX_SCALE = 0.2f;
 
+glm::vec3 cameraPosition = glm::vec3(0.0f, 0.0f, 8.0f);
+glm::vec3 cameraCentre = glm::vec3(0.0f, 0.0f, 0.0f);
+glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraRight = glm::vec3(1.0f, 0.0f, 0.0f);
+
+float deltaTime = 0.0f;
+float lastFrameTime = 0.0f;
+
+float cameraYaw = -90.0f;
+float cameraPitch = 0.0f;
+float cameraFov = 45.0f;
+
+bool mouseHasEnteredWindow = false;
+float lastMouseX = static_cast<float>(WINDOW_WIDTH) / 2;
+float lastMouseY = static_cast<float>(WINDOW_HEIGHT ) / 2;
+constexpr float mouseSensitivity = 0.1f;
+
 std::string loadShaderSource(const char* filename);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+void mouse_callback(GLFWwindow* window, double xPosition, double yPosition);
+void scroll_callback(GLFWwindow* window, double xOffset, double yOffset);
 void processInput(GLFWwindow* window);
 
 int main()
@@ -59,6 +79,10 @@ int main()
     glViewport(0, 0, frameBufferWidth, frameBufferHeight);
 
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // Enable mouse capture & listening
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
 
     // ==== shaders ====
     ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
@@ -219,10 +243,15 @@ int main()
     glm::mat4 modelMatrix = glm::mat4(1.0f);
     modelMatrix = glm::rotate(modelMatrix, glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f));
     // Position all objects in the world a few steps away from the camera
-    glm::mat4 viewMatrix = glm::mat4(1.0f);
-    viewMatrix = glm::translate(viewMatrix, glm::vec3(0.0f, 0.0f, -3.0f));
+
+    glm::mat4 viewMatrix = glm::lookAt(
+        cameraPosition,
+        cameraPosition + cameraFront,
+        cameraUp
+    );
+
     // Perpsective projection (distant objects appear further)
-    glm::mat4 projectionMatrix = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+    glm::mat4 projectionMatrix = glm::perspective(glm::radians(cameraFov), 800.0f / 600.0f, 0.1f, 100.0f);
 
     unsigned int modelMatrixLoc = glGetUniformLocation(shaderProgram.ID, "modelMatrix");
     unsigned int viewMatrixLoc = glGetUniformLocation(shaderProgram.ID, "viewMatrix");
@@ -262,21 +291,20 @@ int main()
 
             glm::vec3 offsetPosition = cubePositions[i];
             modelMatrix = glm::mat4(1.0f);
-
-            if (i % 3 == 0)
-            {
-                float degPerSec = static_cast<float>(glfwGetTime()) * 0.5f;
-                modelMatrix = glm::rotate(modelMatrix, degPerSec, glm::vec3(0.0f, 0.0f, 1.0f));
-                modelMatrix = glm::translate(modelMatrix, offsetPosition);
-            }
-
-            else
-            {
-                modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
-                modelMatrix = glm::translate(modelMatrix, offsetPosition);
-            }
-
+            modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
+            modelMatrix = glm::translate(modelMatrix, offsetPosition);
             glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+
+            viewMatrix = glm::lookAt(
+                cameraPosition,
+                cameraPosition + cameraFront,
+                cameraUp
+            );
+            glUniformMatrix4fv(viewMatrixLoc, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+
+            projectionMatrix = glm::perspective(glm::radians(cameraFov), 800.0f / 600.0f, 0.1f, 100.0f);
+            glUniformMatrix4fv(projectionMatrixLoc, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
+
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)0);
         }
 
@@ -323,8 +351,89 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
+void mouse_callback(GLFWwindow* window, double xPosition, double yPosition)
+{
+    if (!mouseHasEnteredWindow)
+    {
+        lastMouseX = xPosition;
+        lastMouseY = yPosition;
+        mouseHasEnteredWindow = true;
+    }
+
+    float xOffset = xPosition - lastMouseX;
+    float yOffset = lastMouseY - yPosition;
+
+    lastMouseX = xPosition;
+    lastMouseY = yPosition;
+
+    xOffset *= mouseSensitivity;
+    yOffset *= mouseSensitivity;
+
+    cameraYaw += xOffset;
+    cameraPitch += yOffset;
+
+    if (cameraPitch > 89.0f)
+    {
+        cameraPitch = 89.0f;
+    }
+
+    if (cameraPitch < -89.0f)
+    {
+        cameraPitch = -89.0f;
+    }
+
+    // Calculate new direction vector components, based on yaw and pitch
+    glm::vec3 cameraDirection;
+    cameraDirection.x = cos(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+    cameraDirection.y = sin(glm::radians(cameraPitch));
+    cameraDirection.z = sin(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+    cameraFront = glm::normalize(cameraDirection);
+}
+
+void scroll_callback(GLFWwindow* window, double xOffset, double yOffset)
+{
+    cameraFov -= static_cast<float>(yOffset);
+
+    if (cameraFov < 1.0f)
+    {
+        cameraFov = 1.0f;
+    }
+
+    if (cameraFov > 45.0f)
+    {
+        cameraFov = 45.0f;
+    }
+}
+
 void processInput(GLFWwindow* window)
 {
+    const float currentTime = static_cast<float>(glfwGetTime());
+    deltaTime = currentTime - lastFrameTime;
+    lastFrameTime = currentTime;
+
+    constexpr float distance = 2.5f;
+    const float cameraSpeed = distance * deltaTime;
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+    {
+        cameraPosition += cameraFront * cameraSpeed;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+    {
+        cameraPosition -= cameraFront * cameraSpeed;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+    {
+        cameraPosition += cameraRight * cameraSpeed;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    {
+        cameraPosition -= cameraRight * cameraSpeed;
+    }
+
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     {
         glfwSetWindowShouldClose(window, true);
