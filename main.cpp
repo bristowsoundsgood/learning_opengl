@@ -13,11 +13,10 @@
 
 #include "ShaderProgram.h"
 #include "Camera/Camera.h"
-#include "Resources/stb_image.h"
+#include "Textures/Texture.h"
 
 constexpr int WINDOW_WIDTH = 800;
 constexpr int WINDOW_HEIGHT = 600;
-float TEXTURE_MIX_SCALE = 0.2f;
 
 glm::vec3 cameraPosition = glm::vec3(0.0f, 0.0f, 8.0f);
 Camera camera(cameraPosition);
@@ -26,7 +25,7 @@ Camera camera(cameraPosition);
 float deltaTime = 0.0f;
 double lastFrameTime = 0.0f;
 double lastMouseX = (WINDOW_WIDTH) / 2.0;
-double lastMouseY = (WINDOW_HEIGHT ) / 2.0;
+double lastMouseY = (WINDOW_HEIGHT) / 2.0;
 bool mouseHasEnteredWindow = false;
 
 std::string loadShaderSource(const char* filename);
@@ -173,61 +172,11 @@ int main()
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof (indices), indices, GL_STATIC_DRAW);
 
     // ==== Textures ====
-    unsigned int textures[2];
-    glGenTextures(2, textures);
-
-    // Texture A wrapping and filtering options
-    glBindTexture(GL_TEXTURE_2D, textures[0]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    // Load and generate texture A
-    int width;
-    int height;
-    int nChannels;
-
-    unsigned char* data = stbi_load("Textures/container.jpg",
-                                    &width, &height, &nChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cerr << "Failed to load container texture." << std::endl;
-    }
-
-    stbi_image_free(data);
-
-    // Texture B wrapping and filtering options
-    glBindTexture(GL_TEXTURE_2D, textures[1]);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    stbi_set_flip_vertically_on_load(true);
-    data = stbi_load("Textures/awesomeface.png", &width, &height,
-                     &nChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cerr << "Failed to load sunset texture." << std::endl;
-    }
-
-    stbi_image_free(data);
-
-    // Set the correct index for each texture uniform
+    Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
+    Texture faceTexture("faceTexture", "Resources/Textures/awesomeface.png", true);
     shaderProgram.use();
-    glUniform1i(glGetUniformLocation(shaderProgram.ID, "containerTexture"), 0);
-    glUniform1i(glGetUniformLocation(shaderProgram.ID, "faceTexture"), 1);
+    containerTexture.assignToShaderProgram(shaderProgram.ID, 0);
+    faceTexture.assignToShaderProgram(shaderProgram.ID, 1);
 
     // === Model, view, and projection matrices transform 3D coordinates into 2D framebuffer coordinates (with perspective, world position, etc).
     glm::mat4 modelMatrix {};
@@ -246,13 +195,9 @@ int main()
         glClearColor(0.97f, 0.79f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, textures[0]);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, textures[1]);
-
         shaderProgram.use();
-        glUniform1f(glGetUniformLocation(shaderProgram.ID, "scale"), TEXTURE_MIX_SCALE);
+        containerTexture.use();
+        faceTexture.use();
 
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
@@ -377,29 +322,6 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
     {
         glfwSetWindowShouldClose(window, true);
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-    {
-        std::cout << "Up pressed" << std::endl;
-        TEXTURE_MIX_SCALE += 0.0001f;
-
-        if (TEXTURE_MIX_SCALE >= 1.0f)
-        {
-            TEXTURE_MIX_SCALE = 1.0f;
-        }
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-    {
-        std::cout << "Down pressed" << std::endl;
-
-        TEXTURE_MIX_SCALE -= 0.0001f;
-
-        if (TEXTURE_MIX_SCALE < 0.0f)
-        {
-            TEXTURE_MIX_SCALE = 0.0f;
-        }
     }
 }
 

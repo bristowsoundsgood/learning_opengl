@@ -3,4 +3,4 @@
 //
 
 #define STB_IMAGE_IMPLEMENTATION
-#include "Resources/stb_image.h"
+#include "Resources/Textures/stb_image.h"

@@ -18,6 +18,8 @@ set(SOURCE_FILES
         stb_image.cpp
         Camera/Camera.cpp
         Camera/Camera.h
+        Textures/Texture.cpp
+        Textures/Texture.h
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})
