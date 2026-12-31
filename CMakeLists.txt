@@ -20,6 +20,8 @@ set(SOURCE_FILES
         Camera/Camera.h
         Textures/Texture.cpp
         Textures/Texture.h
+        Geometry/Cube.cpp
+        Geometry/Cube.h
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})

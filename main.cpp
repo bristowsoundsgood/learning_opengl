@@ -13,6 +13,7 @@
 
 #include "ShaderProgram.h"
 #include "Camera/Camera.h"
+#include "Geometry/Cube.h"
 #include "Textures/Texture.h"
 
 constexpr int WINDOW_WIDTH = 800;
@@ -76,67 +77,11 @@ int main()
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
 
-    // ==== shaders ====
+    // ==== Shaders ====
     ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
 
-    constexpr float cubeVertices[] = {
-        // === front square ===
-        -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, 0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
-
-        // === back square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
-
-        // === left square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        -0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        -0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
-
-        // === right square ===
-        0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
-
-        // === top square ===
-        -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, 0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
-
-        // === bottom square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, -0.5f, 0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, -0.5f, 0.5f, 1.0f, 1.0f,      // top-right
-    };
-
-    constexpr unsigned int indices[] = {
-        // === front square ===
-        0, 1, 2,
-        1, 2, 3,
-        // === back square ===
-        4, 5, 6,
-        5, 6, 7,
-        // === left square ===
-        8, 9, 10,
-        9, 10, 11,
-        // === right square ===
-        12, 13, 14,
-        13, 14, 15,
-        // === top square ===
-        16, 17, 18,
-        17, 18, 19,
-        // === bottom square ===
-       20, 21, 22,
-       21, 22, 23
-    };
+    // ==== Objects ====
+    Cube cube {};
 
     glm::vec3 cubePositions[] = {
         glm::vec3( 0.0f,  0.0f,  0.0f),
@@ -150,26 +95,6 @@ int main()
         glm::vec3( 1.5f,  0.2f, -1.5f),
         glm::vec3(-1.3f,  1.0f, -1.5f)
     };
-
-    // ==== loading triangle data into OpenGL ===
-    unsigned int VAO, VBO;
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof (cubeVertices), cubeVertices, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-
-    glEnableVertexAttribArray(0);
-    glEnableVertexAttribArray(1);
-
-    unsigned int EBO;
-    glGenBuffers(1, &EBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof (indices), indices, GL_STATIC_DRAW);
 
     // ==== Textures ====
     Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
@@ -199,9 +124,6 @@ int main()
         containerTexture.use();
         faceTexture.use();
 
-        glBindVertexArray(VAO);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-
         for (int i = 0; i < 10; i++)
         {
             // World space
@@ -224,17 +146,22 @@ int main()
             projectionMatrix = glm::perspective(glm::radians(camera.getFov()), 800.0f / 600.0f, 0.1f, 100.0f);
             glUniformMatrix4fv(projectionMatrixLoc, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
 
-            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)0);
+            cube.render();
         }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
 
     glDeleteProgram(shaderProgram.ID);
+
+    /*
+     * TODO:
+     * - Cube object needs to delete buffer objects before glfwTerminate().
+     * - It currently runs after return is called, because the instance is automatically cleaned up afterwards (falls out of scope).
+     * - The plan is to have glfwTerminate called in the destructor of a Window class, which is instantiated before Cube (and is therefore cleaned up after Cube is cleaned up)
+     */
 
     glfwTerminate();
     return 0;
