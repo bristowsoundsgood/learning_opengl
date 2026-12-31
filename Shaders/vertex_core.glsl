@@ -8,11 +8,10 @@ out vec2 textureCoordinate;
 uniform mat4 modelMatrix;
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
-uniform mat4 transformMatrix;
 
 void main() {
 
-    gl_Position = (transformMatrix * (projectionMatrix * (viewMatrix * (modelMatrix * vec4(_position, 1.0f)))));
+    gl_Position = (projectionMatrix * (viewMatrix * (modelMatrix * vec4(_position, 1.0f))));
     textureCoordinate = _textureCoordinate;
 }
 

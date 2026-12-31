@@ -16,6 +16,8 @@ set(SOURCE_FILES
         ShaderProgram.cpp
         ShaderProgram.h
         stb_image.cpp
+        Camera/Camera.cpp
+        Camera/Camera.h
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})
