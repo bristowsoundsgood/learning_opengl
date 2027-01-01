@@ -2,7 +2,7 @@
 // Created by Joe on 26/11/2026.
 //
 
-#include "ShaderProgram.h"
+#include "../Graphics/ShaderProgram.h"
 
 ShaderProgram::ShaderProgram(const char* vertexPath, const char* fragmentPath)
 {

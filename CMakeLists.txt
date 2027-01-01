@@ -13,15 +13,17 @@ set(GLM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/Resources/glm")
 set(SOURCE_FILES
         main.cpp
         ${GLAD_ROOT}/src/glad.c
-        ShaderProgram.cpp
-        ShaderProgram.h
+        Graphics/ShaderProgram.cpp
+        Graphics/ShaderProgram.h
         stb_image.cpp
         Camera/Camera.cpp
         Camera/Camera.h
-        Textures/Texture.cpp
-        Textures/Texture.h
+        Graphics/Texture.cpp
+        Graphics/Texture.h
         Geometry/Cube.cpp
         Geometry/Cube.h
+        Core/Window.cpp
+        Core/Window.h
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})

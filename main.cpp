@@ -11,10 +11,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-#include "ShaderProgram.h"
+#include "Graphics/ShaderProgram.h"
 #include "Camera/Camera.h"
+#include "Core/Window.h"
 #include "Geometry/Cube.h"
-#include "Textures/Texture.h"
+#include "Graphics/Texture.h"
 
 constexpr int WINDOW_WIDTH = 800;
 constexpr int WINDOW_HEIGHT = 600;
@@ -37,134 +38,108 @@ void processInput(GLFWwindow* window);
 
 int main()
 {
-    // Configure GLFW (library for easily creating a window).
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-#endif
-
-    // Create a GLFW window.
-    GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Learn OpenGL", nullptr, nullptr);
-
-    if (window == nullptr)
+    try
     {
-        std::cerr << "Failed to create GLFW window." << std::endl;
-        glfwTerminate();
-        return -1;
-    }
+        // ==== Window ====
+        Window window {"Learning OpenGL", WINDOW_WIDTH, WINDOW_HEIGHT};
+        window.setFrameBufferSizeCallback(framebuffer_size_callback);
+        window.setCursorPosCallback(mouse_callback);
+        window.setScrollCallback(scroll_callback);
 
-    // Activate an OpenGL context. This is needed for OpenGL function pointers to have addresses.
-    glfwMakeContextCurrent(window);
+        // ==== Shaders ====
+        ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
 
-    // Initialise GLAD. Pass the function that loads the address of OpenGL function pointers.
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-    {
-        std::cerr << "Failed to initialise GLAD." << std::endl;
-        return -1;
-    }
+        // ==== Objects ====
+        Cube cube {};
 
-    int frameBufferWidth, frameBufferHeight;
-    glfwGetFramebufferSize(window, &frameBufferWidth, &frameBufferHeight);
-    glViewport(0, 0, frameBufferWidth, frameBufferHeight);
+        glm::vec3 cubePositions[] = {
+            glm::vec3( 0.0f,  0.0f,  0.0f),
+            glm::vec3( 2.0f,  5.0f, -15.0f),
+            glm::vec3(-1.5f, -2.2f, -2.5f),
+            glm::vec3(-3.8f, -2.0f, -12.3f),
+            glm::vec3( 2.4f, -0.4f, -3.5f),
+            glm::vec3(-1.7f,  3.0f, -7.5f),
+            glm::vec3( 1.3f, -2.0f, -2.5f),
+            glm::vec3( 1.5f,  2.0f, -2.5f),
+            glm::vec3( 1.5f,  0.2f, -1.5f),
+            glm::vec3(-1.3f,  1.0f, -1.5f)
+        };
 
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    // Enable mouse capture & listening
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glfwSetScrollCallback(window, scroll_callback);
-
-    // ==== Shaders ====
-    ShaderProgram shaderProgram("Shaders/vertex_core.glsl", "Shaders/fragment_core.glsl");
-
-    // ==== Objects ====
-    Cube cube {};
-
-    glm::vec3 cubePositions[] = {
-        glm::vec3( 0.0f,  0.0f,  0.0f),
-        glm::vec3( 2.0f,  5.0f, -15.0f),
-        glm::vec3(-1.5f, -2.2f, -2.5f),
-        glm::vec3(-3.8f, -2.0f, -12.3f),
-        glm::vec3( 2.4f, -0.4f, -3.5f),
-        glm::vec3(-1.7f,  3.0f, -7.5f),
-        glm::vec3( 1.3f, -2.0f, -2.5f),
-        glm::vec3( 1.5f,  2.0f, -2.5f),
-        glm::vec3( 1.5f,  0.2f, -1.5f),
-        glm::vec3(-1.3f,  1.0f, -1.5f)
-    };
-
-    // ==== Textures ====
-    Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
-    Texture faceTexture("faceTexture", "Resources/Textures/awesomeface.png", true);
-    shaderProgram.use();
-    containerTexture.assignToShaderProgram(shaderProgram.ID, 0);
-    faceTexture.assignToShaderProgram(shaderProgram.ID, 1);
-
-    // === Model, view, and projection matrices transform 3D coordinates into 2D framebuffer coordinates (with perspective, world position, etc).
-    glm::mat4 modelMatrix {};
-    glm::mat4 viewMatrix {};
-    glm::mat4 projectionMatrix {};
-    unsigned int modelMatrixLoc = glGetUniformLocation(shaderProgram.ID, "modelMatrix");
-    unsigned int viewMatrixLoc = glGetUniformLocation(shaderProgram.ID, "viewMatrix");
-    unsigned int projectionMatrixLoc = glGetUniformLocation(shaderProgram.ID, "projectionMatrix");
-
-    // Rendering loop.
-    while (!glfwWindowShouldClose(window))
-    {
-        processInput(window);
-
-        // Set background colour
-        glClearColor(0.97f, 0.79f, 1.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-
+        // ==== Textures ====
+        Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
+        Texture faceTexture("faceTexture", "Resources/Textures/awesomeface.png", true);
         shaderProgram.use();
-        containerTexture.use();
-        faceTexture.use();
+        containerTexture.assignToShaderProgram(shaderProgram.ID, 0);
+        faceTexture.assignToShaderProgram(shaderProgram.ID, 1);
 
-        for (int i = 0; i < 10; i++)
+        // === Model, view, and projection matrices transform 3D coordinates into 2D framebuffer coordinates (with perspective, world position, etc).
+        glm::mat4 modelMatrix {};
+        glm::mat4 viewMatrix {};
+        glm::mat4 projectionMatrix {};
+        unsigned int modelMatrixLoc = glGetUniformLocation(shaderProgram.ID, "modelMatrix");
+        unsigned int viewMatrixLoc = glGetUniformLocation(shaderProgram.ID, "viewMatrix");
+        unsigned int projectionMatrixLoc = glGetUniformLocation(shaderProgram.ID, "projectionMatrix");
+
+        // Rendering loop.
+        while (!glfwWindowShouldClose(window.getWindow()))
         {
-            // World space
-            float angle = 20.0f * i;
-            glm::vec3 offsetPosition = cubePositions[i];
-            modelMatrix = glm::mat4(1.0f);
-            modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
-            modelMatrix = glm::translate(modelMatrix, offsetPosition);
-            glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+            processInput(window.getWindow());
 
-            // View space
-            viewMatrix = glm::lookAt(
-                camera.getPosition(),
-                camera.getPosition() + camera.getFrontDirection(),
-                camera.getUpDirection()
-            );
-            glUniformMatrix4fv(viewMatrixLoc, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+            // Set background colour
+            glClearColor(0.97f, 0.79f, 1.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
 
-            // View space (perspective)
-            projectionMatrix = glm::perspective(glm::radians(camera.getFov()), 800.0f / 600.0f, 0.1f, 100.0f);
-            glUniformMatrix4fv(projectionMatrixLoc, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
+            shaderProgram.use();
+            containerTexture.use();
+            faceTexture.use();
 
-            cube.render();
+            for (int i = 0; i < 10; i++)
+            {
+                // World space
+                float angle = 20.0f * i;
+                glm::vec3 offsetPosition = cubePositions[i];
+                modelMatrix = glm::mat4(1.0f);
+                modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
+                modelMatrix = glm::translate(modelMatrix, offsetPosition);
+                glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+
+                // View space
+                viewMatrix = glm::lookAt(
+                    camera.getPosition(),
+                    camera.getPosition() + camera.getFrontDirection(),
+                    camera.getUpDirection()
+                );
+                glUniformMatrix4fv(viewMatrixLoc, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+
+                // View space (perspective)
+                projectionMatrix = glm::perspective(glm::radians(camera.getFov()), 800.0f / 600.0f, 0.1f, 100.0f);
+                glUniformMatrix4fv(projectionMatrixLoc, 1, GL_FALSE, glm::value_ptr(projectionMatrix));
+
+                cube.render();
+            }
+
+            glfwSwapBuffers(window.getWindow());
+            glfwPollEvents();
         }
 
-        glfwSwapBuffers(window);
-        glfwPollEvents();
+
+        glDeleteProgram(shaderProgram.ID);
+
+        /*
+         * TODO:
+         * - Cube object needs to delete buffer objects before glfwTerminate().
+         * - It currently runs after return is called, because the instance is automatically cleaned up afterwards (falls out of scope).
+         * - The plan is to have glfwTerminate called in the destructor of a Window class, which is instantiated before Cube (and is therefore cleaned up after Cube is cleaned up)
+         */
+
+        glfwTerminate();
+        return 0;
     }
-
-
-    glDeleteProgram(shaderProgram.ID);
-
-    /*
-     * TODO:
-     * - Cube object needs to delete buffer objects before glfwTerminate().
-     * - It currently runs after return is called, because the instance is automatically cleaned up afterwards (falls out of scope).
-     * - The plan is to have glfwTerminate called in the destructor of a Window class, which is instantiated before Cube (and is therefore cleaned up after Cube is cleaned up)
-     */
-
-    glfwTerminate();
-    return 0;
+    catch (const std::exception& e)
+    {
+        std::cerr << e.what() << std::endl;
+        return -1;
+    }
 }
 
 std::string loadShaderSource(const char* filename)

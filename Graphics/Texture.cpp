@@ -2,8 +2,7 @@
 // Created by Joe Bristow on 31/12/2026.
 //
 
-#include "Texture.h"
-
+#include "../Graphics/Texture.h"
 #include "glad/glad.h"
 
 Texture::Texture(const std::string& name, const std::string& path, bool flipVerticallyOnLoad)
