@@ -20,7 +20,7 @@
 constexpr int WINDOW_WIDTH = 800;
 constexpr int WINDOW_HEIGHT = 600;
 
-glm::vec3 cameraPosition = glm::vec3(0.0f, 0.0f, 8.0f);
+glm::vec3 cameraPosition = glm::vec3(0.0f, 0.0f, 5.0f);
 Camera camera(cameraPosition);
 
 // Input tracking
@@ -53,24 +53,23 @@ int main()
         Cube cube {};
 
         glm::vec3 cubePositions[] = {
-            glm::vec3( 0.0f,  0.0f,  0.0f),
-            glm::vec3( 2.0f,  5.0f, -15.0f),
-            glm::vec3(-1.5f, -2.2f, -2.5f),
-            glm::vec3(-3.8f, -2.0f, -12.3f),
-            glm::vec3( 2.4f, -0.4f, -3.5f),
-            glm::vec3(-1.7f,  3.0f, -7.5f),
-            glm::vec3( 1.3f, -2.0f, -2.5f),
-            glm::vec3( 1.5f,  2.0f, -2.5f),
-            glm::vec3( 1.5f,  0.2f, -1.5f),
-            glm::vec3(-1.3f,  1.0f, -1.5f)
+            // These positions set a uniform in the vertex shader
+            glm::vec3( 0.0f,  0.0f,  -2.0f),
+            glm::vec3( 2.0f,  0.2f, 0.0f),
+        };
+
+        glm::vec3 cubeColours[] = {
+            // These colours set a uniform in the fragment shader
+            glm::vec3(1.0f, 1.0f, 1.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f)
         };
 
         // ==== Textures ====
-        Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
-        Texture faceTexture("faceTexture", "Resources/Textures/awesomeface.png", true);
-        shaderProgram.use();
-        containerTexture.assignToShaderProgram(shaderProgram.ID, 0);
-        faceTexture.assignToShaderProgram(shaderProgram.ID, 1);
+        // Texture containerTexture("containerTexture", "Resources/Textures/container.jpg", false);
+        // Texture faceTexture("faceTexture", "Resources/Textures/awesomeface.png", true);
+        // shaderProgram.use();
+        // containerTexture.assignToShaderProgram(shaderProgram.ID, 0);
+        // faceTexture.assignToShaderProgram(shaderProgram.ID, 1);
 
         // === Model, view, and projection matrices transform 3D coordinates into 2D framebuffer coordinates (with perspective, world position, etc).
         glm::mat4 modelMatrix {};
@@ -90,17 +89,24 @@ int main()
             glClear(GL_COLOR_BUFFER_BIT);
 
             shaderProgram.use();
-            containerTexture.use();
-            faceTexture.use();
+            // containerTexture.use();
+            // faceTexture.use();
 
-            for (int i = 0; i < 10; i++)
+            // Draw each cube, setting its position/colour
+            for (int i = 0; i < cubePositions->length(); i++)
             {
+                glm::vec3 position = cubePositions[i];
+                unsigned int positionLoc = glGetUniformLocation(shaderProgram.ID, "worldPosition");
+                glUniform3fv(positionLoc, 1, glm::value_ptr(position));
+
+                glm::vec3 colour = cubeColours[i];
+                unsigned int colourLoc = glGetUniformLocation(shaderProgram.ID, "colour");
+                glUniform3fv(colourLoc, 1, glm::value_ptr(colour));
+
                 // World space
                 float angle = 20.0f * i;
-                glm::vec3 offsetPosition = cubePositions[i];
                 modelMatrix = glm::mat4(1.0f);
                 modelMatrix = glm::rotate(modelMatrix, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
-                modelMatrix = glm::translate(modelMatrix, offsetPosition);
                 glUniformMatrix4fv(modelMatrixLoc, 1, GL_FALSE, glm::value_ptr(modelMatrix));
 
                 // View space

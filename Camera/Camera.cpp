@@ -4,6 +4,8 @@
 
 #include "Camera.h"
 
+#include <iostream>
+
 Camera::Camera(glm::vec3 position)
 {
     _position = position;

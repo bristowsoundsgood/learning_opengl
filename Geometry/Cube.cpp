@@ -3,44 +3,45 @@
 //
 
 #include "Cube.h"
+
 Cube::Cube()
 {
-    constexpr float vertices[] = {
+    const float vertices[] = {
         // === front square ===
-        -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, 0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+        -0.5f, -0.5f, 0.5f, // bottom-left
+        -0.5f, 0.5f, 0.5f,   // top-left
+        0.5f, -0.5f, 0.5f,   // bottom-right
+        0.5f, 0.5f, 0.5f,     // top-right
 
         // === back square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
+        -0.5f, -0.5f, -0.5f,  // bottom-left
+        -0.5f, 0.5f, -0.5f,   // top-left
+        0.5f, -0.5f, -0.5f,    // bottom-right
+        0.5f, 0.5f, -0.5f,      // top-right
 
         // === left square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        -0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        -0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+        -0.5f, -0.5f, -0.5f,  // bottom-left
+        -0.5f, 0.5f, -0.5f,   // top-left
+        -0.5f, -0.5f, 0.5f,     // bottom-right
+        -0.5f, 0.5f, 0.5f,       // top-right
 
         // === right square ===
-        0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+        0.5f, -0.5f, -0.5f, // bottom-left
+        0.5f, 0.5f, -0.5f,   // top-left
+        0.5f, -0.5f, 0.5f,    // bottom-right
+        0.5f, 0.5f, 0.5f,    // top-right
 
         // === top square ===
-        -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, 0.5f, -0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, 0.5f, 0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, 0.5f, -0.5f, 1.0f, 1.0f,      // top-right
+        -0.5f, 0.5f, 0.5f, // bottom-left
+        -0.5f, 0.5f, -0.5f,   // top-left
+        0.5f, 0.5f, 0.5f,    // bottom-right
+        0.5f, 0.5f, -0.5f,    // top-right
 
         // === bottom square ===
-        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // bottom-left
-        -0.5f, -0.5f, 0.5f, 0.0f, 1.0f,   // top-left
-        0.5f, -0.5f, -0.5f, 1.0f, 0.0f,    // bottom-right
-        0.5f, -0.5f, 0.5f, 1.0f, 1.0f,      // top-right
+        -0.5f, -0.5f, -0.5f,     // bottom-left
+        -0.5f, -0.5f, 0.5f,    // top-left
+        0.5f, -0.5f, -0.5f,    // bottom-right
+        0.5f, -0.5f, 0.5f   // top-right
     };
 
     constexpr unsigned int indices[] = {
@@ -60,8 +61,8 @@ Cube::Cube()
         16, 17, 18,
         17, 18, 19,
         // === bottom square ===
-       20, 21, 22,
-       21, 22, 23
+        20, 21, 22,
+        21, 22, 23
     };
 
     glGenVertexArrays(1, &_VAO);
@@ -71,11 +72,8 @@ Cube::Cube()
     glBindBuffer(GL_ARRAY_BUFFER, _VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof (vertices), vertices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    glEnableVertexAttribArray(1);
 
     glGenBuffers(1, &_EBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _EBO);
